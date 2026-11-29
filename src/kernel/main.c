@@ -25,20 +25,6 @@ void kmain(void) {
     // Fetch the first framebuffer.
     struct limine_framebuffer *framebuffer = boot_data_get_framebuffer_response()->framebuffers[0];
 
-    struct pcieDeviceStruct devices[256] = {0};
-    uint32_t devicecount = pci_enumeratePci(devices);
-    if (devicecount == 0) {
-        logf("bad alarm\n");
-    }
-    for (uint32_t i = 0; i < devicecount; i++) {
-        logf("device.class_code = 0x%X\t\tdevice.subclass = 0x%X\n", devices[i].class_code, devices[i].subclass);
-        if (devices[i].multifunction) {
-            logf("device is multifunction\n");
-        } else {
-            logf("device is not multifunction\n");
-        }
-    }
-
     // Print a nice pattern to screen as an example.
     // Note: we assume the framebuffer model is RGB with 32-bit pixels.
     volatile uint32_t *fb_ptr = framebuffer->address;
@@ -53,6 +39,21 @@ void kmain(void) {
     generalmm_init();
     pmm_init();
     vmm_init();
+
+    struct pcieDeviceStruct devices[256] = {0};
+    uint32_t devicecount = pci_enumeratePci(devices);
+    if (devicecount == 0) {
+        logf("bad alarm\n");
+    }
+    for (uint32_t i = 0; i < devicecount; i++) {
+        logf("device.class_code = 0x%X\t\tdevice.subclass = 0x%X\n", devices[i].class_code, devices[i].subclass);
+        if (devices[i].multifunction) {
+            logf("device is multifunction\n");
+        } else {
+            logf("device is not multifunction\n");
+        }
+    }
+
     logf("ran eveything. halting\n");
     // We're done, just hang...
     hcf();
