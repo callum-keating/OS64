@@ -82,8 +82,6 @@ void fill_bitmap() {
     for (uint64_t frame = first; frame < last; frame++) {
         bits[frame / 8] |= (uint8_t)(1u << (frame % 8));
     }
-
-    logf("I HAVE RUN\n");
 }
 
 [[maybe_unused]]

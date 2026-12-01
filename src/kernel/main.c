@@ -39,6 +39,7 @@ void kmain(void) {
     generalmm_init();
     pmm_init();
     vmm_init();
+    vmm_switch_to_new_pts();
 
     struct pcieDeviceStruct devices[256] = {0};
     uint32_t devicecount = pci_enumeratePci(devices);

@@ -25,3 +25,4 @@
 #define PAGE_OFFSET(addr)  ((uint64_t)(addr) & 0xFFF)
 
 void     vmm_init(void);
+void     vmm_switch_to_new_pts();
