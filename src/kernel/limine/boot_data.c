@@ -39,7 +39,11 @@ void boot_data_perform_checks() {
      executable_address_request.response->physical_base,
      executable_address_request.response->virtual_base);
 
+    char *cmdline = cmdline_request.response->cmdline;
+    logf("CMDLINE: %s\n", cmdline);
+    
     logf("HHDM offset: %p\n", hhdm_request.response->offset);
+
     logf("Limine checks completed successfully\n");
 };
 
@@ -65,4 +69,8 @@ struct limine_executable_address_response *boot_data_get_executable_address_resp
 
 struct limine_paging_mode_response *boot_data_get_paging_mode_response(void) {
     return paging_mode_request.response;
+}
+
+struct limine_executable_cmdline_response *boot_data_get_executable_cmdline_response(void) {
+    return cmdline_request.response;
 }
