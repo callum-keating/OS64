@@ -39,10 +39,10 @@ void zeroPageTable(uint64_t *page_table) {
 }
 
 uint64_t *create_page_table() {
-    uint64_t *table = (uint64_t *)(pmm_alloc_frame() + hhdm_offset);
-
+    uint64_t phys = pmm_alloc_frame();
+    if (phys == 0) hcf();          // or return NULL and propagate
+    uint64_t *table = (uint64_t *)(phys + hhdm_offset);
     zeroPageTable(table);
-
     return table;
 }
 
@@ -58,8 +58,6 @@ void create_page(uint64_t *page, uint64_t page_index, uint64_t physical_address)
 
     // make R/W
     page[page_index] |= 1ULL << 1;
-    // enable write through caching
-    page[page_index] |= 1ULL << 3;
 
     // if something ever breaks its probably here
     // because this assumes 48 bit physical address length
@@ -77,7 +75,7 @@ uint64_t *get_or_create_table(uint64_t *parent, uint64_t index) {
     return new_table;
 }
 
-int map_page(uint64_t virtual_address, uint64_t physical_address) {
+void map_page(uint64_t virtual_address, uint64_t physical_address) {
     uint64_t pml4_index = (virtual_address >> 39) & 0x1FF;
     uint64_t pdpt_index = (virtual_address >> 30) & 0x1FF;
     uint64_t pd_index   = (virtual_address >> 21) & 0x1FF;
@@ -96,18 +94,50 @@ void map_hhdm_page(uint64_t physical_address) {
 
 void map_hhdm_pages() {
     logf("mapping default pages now\n");
-    for (int byte = 0; byte < bitmap.length; byte++) {
-        for (int bit = 0; bit < 8; bit++) {
-            if (!((bitmap.location[byte] >> bit) & 0x1))
-                continue;
-            uint64_t physical_address = (byte * 8 + bit) * PAGE_SIZE;
-            map_hhdm_page(physical_address);
+    struct limine_memmap_response *memmap = boot_data_get_memmap_response();
+
+    for (uint64_t i = 0; i < memmap->entry_count; i++) {
+        struct limine_memmap_entry *e = memmap->entries[i];
+
+        switch (e->type) {
+            case LIMINE_MEMMAP_USABLE:
+            case LIMINE_MEMMAP_EXECUTABLE_AND_MODULES:
+            case LIMINE_MEMMAP_BOOTLOADER_RECLAIMABLE:
+            case LIMINE_MEMMAP_ACPI_RECLAIMABLE:
+            case LIMINE_MEMMAP_ACPI_NVS:
+            case LIMINE_MEMMAP_FRAMEBUFFER:
+            case LIMINE_MEMMAP_RESERVED:
+                break;
+        default:
+            continue;
         }
+
+        uint64_t start = e->base & ~(PAGE_SIZE - 1);
+        uint64_t end   = (e->base + e->length + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
+
+        for (uint64_t pa = start; pa < end; pa += PAGE_SIZE)
+            map_page(pa + hhdm_offset, pa);
+
     }
 }
 
-void map_kernel_pages() {
+void map_kernel_pages(void) {
+    struct limine_executable_address_response *addr = boot_data_get_executable_address_response();
+
     struct limine_memmap_response *memmap = boot_data_get_memmap_response();
+
+    uint64_t offset = addr->virtual_base - addr->physical_base;
+
+    for (uint64_t i = 0; i < memmap->entry_count; i++) {
+        struct limine_memmap_entry *entry = memmap->entries[i];
+
+        if (entry->type != LIMINE_MEMMAP_EXECUTABLE_AND_MODULES)
+            continue;
+        uint64_t page_base = entry->base;
+        for (uint64_t page = 0; page < entry->length / PAGE_SIZE; page++) {
+            map_page(page_base + PAGE_SIZE * page + offset, page_base + PAGE_SIZE * page);
+        }
+    }
 }
 
 void vmm_init(void) {
@@ -115,7 +145,9 @@ void vmm_init(void) {
     logf("pml4 will be at %p in virtual memory. Mapping now\n", pml4);
     zeroPageTable(pml4);
     map_hhdm_pages();
+    logf("Mapping kernel pages now\n");
     map_kernel_pages();
+    logf("switching to new page tables\n");
     vmm_switch_to_new_pts();
 }
 
@@ -129,3 +161,4 @@ void vmm_switch_to_new_pts() {
         : "memory"
     );
 }
+

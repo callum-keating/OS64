@@ -10,6 +10,7 @@
 #include "memory/pmm.h"
 #include "memory/vmm.h"
 #include "memory/addr.h"
+#include "emergency-console/console.h"
 
 #include "log.h"
 #include "hcf.h"
@@ -55,7 +56,8 @@ void kmain(void) {
         }
     }
 
-    logf("ran eveything. halting\n");
+    logf("ran boot sequence, opening console\n");
+    activate_console(framebuffer);
     // We're done, just hang...
     hcf();
 }

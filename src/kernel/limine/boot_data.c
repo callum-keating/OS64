@@ -74,3 +74,7 @@ struct limine_paging_mode_response *boot_data_get_paging_mode_response(void) {
 struct limine_executable_cmdline_response *boot_data_get_executable_cmdline_response(void) {
     return cmdline_request.response;
 }
+
+struct limine_executable_file_response *boot_data_get_executable_file_response(void) {
+    return file_request.response;
+}
