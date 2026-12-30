@@ -22,7 +22,7 @@ static void putPixel(uint64_t x, uint64_t y, uint32_t rgb) {
     }
 }
 
-static void drawChar(char c, int scale, int x, int y) {
+static void drawChar(char c, int scale, int x, int y, int colour) {
     char *character = font8x8_basic[(int)c];
     for (int row = 0; row < 8; row++) {
         char char_row_section = character[row];
@@ -31,7 +31,7 @@ static void drawChar(char c, int scale, int x, int y) {
             if (char_row_section >> column & 0x1) {
                 for (int x_scaler = 0; x_scaler < scale; x_scaler++) {
                     for (int y_scaler = 0; y_scaler < scale; y_scaler++) {
-                        putPixel(x+column*scale+x_scaler, y+row*scale+y_scaler, 0xFFFFFF);
+                        putPixel(x+column*scale+x_scaler, y+row*scale+y_scaler, colour);
                     }
                 }
             }
@@ -55,7 +55,19 @@ void activate_console(struct limine_framebuffer *framebuffer) {
         }
         do_nothing(5000);
     }
-    for (int print = 1; print < 12; print++) {
-        drawChar('a', print, 0+print*SCALE, 0+print*SCALE);
+    int character = 33;
+    while (1) {
+        if (character % 126 == 0) 
+            character = 32;
+
+        for (int print = 1; print < 12; print++) {
+            drawChar(character, print, 0+print*SCALE, 0+print*SCALE, 0xFFFFFF);
+        }
+        do_nothing(2000000);
+
+        for (int print = 1; print < 12; print++) {
+            drawChar(character, print, 0+print*SCALE, 0+print*SCALE, 0x000000);
+        }
+        character++;
     }
 }
