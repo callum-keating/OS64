@@ -28,6 +28,10 @@ function ekmemv() {
     nvim $kernel_dir/memory/vmm.c
 }
 
+function ekc() {
+    nvim $kernel_dir/emergency-console
+}
+
 function em() {
     nvim Makefile
 }

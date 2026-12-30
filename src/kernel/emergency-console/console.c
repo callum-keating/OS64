@@ -3,6 +3,7 @@
 
 #include "font8x8_basic.h"
 #include "log.h"
+#define SCALE 50
 
 static struct limine_framebuffer *fb = 0;
 
@@ -54,6 +55,7 @@ void activate_console(struct limine_framebuffer *framebuffer) {
         }
         do_nothing(5000);
     }
-    drawChar('a', 1, 0, 0);
-    drawChar('a', 6, 10, 10);
+    for (int print = 1; print < 12; print++) {
+        drawChar('a', print, 0+print*SCALE, 0+print*SCALE);
+    }
 }
